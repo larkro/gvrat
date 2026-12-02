@@ -25,6 +25,9 @@ jobs:
       - name: Lint erb for consistent style
         run: gem install erb_lint && erb_lint "views/*"
 
+      - name: Run the tests
+        run: bundle exec ruby -Itest test/calculator_test.rb
+
   audit:
     runs-on: ubuntu-latest
 

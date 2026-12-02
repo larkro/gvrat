@@ -131,6 +131,7 @@ PLATFORMS
 
 DEPENDENCIES
   erb_lint
+  minitest
   puma
   rackup
   rubocop

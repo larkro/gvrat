@@ -7,4 +7,5 @@ gem "rackup"
 group :development do
   gem "rubocop"
   gem "erb_lint"
+  gem "minitest"
 end
