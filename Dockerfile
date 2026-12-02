@@ -6,14 +6,15 @@ RUN apt-get update -q -y && apt-get upgrade -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-ENV APP_HOME=/app
+# `bundle config --global` is written to the build stage's home, which the final stage does not get, so the setting goes in the environment (both stages).
+ENV APP_HOME=/app \
+    BUNDLE_WITHOUT=development
 WORKDIR $APP_HOME
 
 # Install gems
 COPY Gemfile* ./
 RUN gem install bundler \
     && bundle config --global frozen 1 \
-    && bundle config --global without development \
     && bundle install
 
 # Copy application code
@@ -23,7 +24,8 @@ COPY views ./views
 # Second stage: final production image
 FROM ruby:3.4-slim
 
-ENV APP_HOME=/app
+ENV APP_HOME=/app \
+    BUNDLE_WITHOUT=development
 WORKDIR $APP_HOME
 
 # Copy only the necessary from the build stage
