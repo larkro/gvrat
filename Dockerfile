@@ -13,6 +13,7 @@ WORKDIR $APP_HOME
 COPY Gemfile* ./
 RUN gem install bundler \
     && bundle config --global frozen 1 \
+    && bundle config --global without development \
     && bundle install
 
 # Copy application code
