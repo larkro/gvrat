@@ -1,5 +1,5 @@
 # First stage: build the application
-FROM ruby:4.0 AS build-env
+FROM ruby:4.0.10 AS build-env
 
 # Update OS package
 RUN apt-get update -q -y && apt-get upgrade -y \
@@ -22,7 +22,7 @@ COPY app.rb config.ru puma.rb ./
 COPY views ./views
 
 # Second stage: final production image
-FROM ruby:4.0-slim
+FROM ruby:4.0.10-slim
 
 ENV APP_HOME=/app \
     BUNDLE_WITHOUT=development
