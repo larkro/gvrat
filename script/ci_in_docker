@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs the checks in a Ruby container: RuboCop, erb_lint, the tests and bundler-audit. The runner's job container shares the host's
+# Docker daemon, so a bind mount of the checkout would not resolve; the checkout is streamed in with tar instead (as in matrix and boromore).
+# The image is the Ruby the app is pinned to (.ruby-version), so the tests run on the Ruby that production runs.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+RUBY_IMAGE=${RUBY_IMAGE:-docker.io/library/ruby:$(tr -d '[:space:]' < .ruby-version)}
+tar -c --exclude=.git . | docker run --rm -i "$RUBY_IMAGE" sh -c '
+  set -e
+  mkdir /w && cd /w && tar -x
+  bundle install --quiet
+  bundle exec rubocop
+  bundle exec erb_lint "views/*"
+  if [ -d test ]; then for f in test/*_test.rb; do bundle exec ruby -Itest "$f"; done; fi
+  gem install bundler-audit --silent && bundler-audit check --update
+'

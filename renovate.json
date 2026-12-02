@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["bundler", "dockerfile", "github-actions", "mise", "ruby-version"],
+  "ignorePaths": [".github/**", "Dockerfile-test"],
+  "packageRules": [
+    {
+      "description": "The Forgejo runner takes actions/* from code.forgejo.org, a mirror of the GitHub repos, so look the releases up there (script/renovate in team/dsl explains the placeholder GitHub token this needs).",
+      "matchManagers": ["github-actions"],
+      "matchPackageNames": ["actions/**"],
+      "overrideDatasource": "gitea-tags",
+      "registryUrls": ["https://code.forgejo.org"]
+    },
+    {
+      "description": "Ruby is pinned in four places (.ruby-version, mise.toml, the Dockerfile, README): one branch moves the three Renovate can read.",
+      "matchPackageNames": ["ruby", "docker.io/library/ruby"],
+      "groupName": "ruby"
+    }
+  ],
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 3
+}
