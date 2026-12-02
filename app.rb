@@ -8,7 +8,7 @@ class DistanceCalculator
 
   def initialize(current_progress:, units:, daily_pace: nil)
     @current_progress = current_progress.to_f
-    daily_pace&.to_f
+    @daily_pace = daily_pace.to_f.positive? ? daily_pace.to_f : AVERAGE_DAILY_DISTANCE
     @units = units
   end
 
@@ -22,8 +22,7 @@ class DistanceCalculator
 
   def days_left
     distance_left = (@units == "miles") ? miles_left : km_left
-    daily_pace ||= AVERAGE_DAILY_DISTANCE
-    distance_left / daily_pace
+    distance_left / @daily_pace
   end
 
   def completion_date
@@ -78,6 +77,9 @@ class Gvrat < Sinatra::Base
       units: units
     )
 
+    @current_progress = current_progress
+    @daily_pace = daily_pace
+    @units = units
     @miles_left = distance_calculator.miles_left
     @km_left = distance_calculator.km_left
     @days_left = distance_calculator.days_left
