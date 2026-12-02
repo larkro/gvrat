@@ -1,0 +1,14 @@
+# One pipeline per push, for the local Forgejo's runner (label "docker"), the same shape as matrix and boromore.
+#   checks   RuboCop, erb_lint, the tests and bundler-audit, in a Ruby container (script/ci_in_docker).
+# There is no deploy job: gvrat is still deployed by hand with Kamal (config/deploy.yml). The GitHub workflows in .github/ stay for the backup copy.
+# The actions are pinned by commit in the pipelines of boromore and matrix; this one uses the tag, which Renovate moves.
+on:
+  push:
+  pull_request:
+jobs:
+  checks:
+    runs-on: docker
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint, test and audit
+        run: script/ci_in_docker
