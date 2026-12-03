@@ -21,14 +21,13 @@ proxy:
   # kamal-proxy connects to your container over port 80, use `app_port` to specify a different port.
   app_port: 4567
 
-# Credentials for your image host.
+# ttl.sh is a free, anonymous, ephemeral registry: it never checks the username or password (Kamal's schema only
+# requires them), and a pushed tag expires after 24 hours (the host keeps running the image it already pulled).
+# Anyone can push to any name there, so use a persistent registry (ghcr.io, or the Kamal local registry as in
+# the matrix repo) before this needs rollbacks to older releases.
 registry:
-  # Specify the registry server, if you're not using Docker Hub
-  # server: registry.digitalocean.com / ghcr.io / ...
   server: ttl.sh
-  username: my-user
-
-  # Always use an access token rather than real password (pulled from .kamal/secrets).
+  username: none
   password:
     - KAMAL_REGISTRY_PASSWORD
 
