@@ -5,6 +5,8 @@
 on:
   push:
   pull_request:
+  # "Run workflow" in the Actions tab, or `fj actions dispatch ci.yml main`.
+  workflow_dispatch:
 jobs:
   checks:
     runs-on: docker
