@@ -9,6 +9,8 @@ on:
       - merged
     branches:
       - main
+  # "Run workflow" in the Actions tab, or `gh workflow run deploy.yml --ref main`.
+  workflow_dispatch:
 
 jobs:
   deploy:
