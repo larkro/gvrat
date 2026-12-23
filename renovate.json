@@ -12,6 +12,12 @@
       "registryUrls": ["https://code.forgejo.org"]
     },
     {
+      "description": "Gem updates that arrive together come as one pull request, so the Forgejo pipeline runs once (the runner shares 4 threads between three jobs). Majors stay separate: they can break things and are read one by one. It comes before the Ruby rule, which has to win for the ruby entry.",
+      "matchManagers": ["bundler"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "gems"
+    },
+    {
       "description": "Ruby is pinned in four places (.ruby-version, mise.toml, the Dockerfile, README): one branch moves the three Renovate can read.",
       "matchPackageNames": ["ruby", "docker.io/library/ruby"],
       "groupName": "ruby"
