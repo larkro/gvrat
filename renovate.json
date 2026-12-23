@@ -23,6 +23,17 @@
       "groupName": "ruby"
     }
   ],
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "description": "A fix for a known vulnerability in a gem named in the Gemfile gets its own pull request at once, labelled security, and is not folded into the gems group.",
+    "groupName": null,
+    "labels": ["dependencies", "security"]
+  },
+  "lockFileMaintenance": {
+    "description": "Gems the Gemfile does not name (rubyzip, rdoc) are not covered by the vulnerability alerts above, so the whole lockfile is refreshed once a week; Renovate runs every day, so this is Monday's run.",
+    "enabled": true,
+    "schedule": ["on monday"]
+  },
   "labels": ["dependencies"],
   "prConcurrentLimit": 3
 }
