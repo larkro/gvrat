@@ -3,7 +3,9 @@
 # There is no deploy job: gvrat is still deployed by hand with Kamal (config/deploy.yml). The GitHub workflows in .github/ stay for the backup copy.
 # The actions are pinned by commit in the pipelines of boromore and matrix; this one uses the tag, which Renovate moves.
 on:
+  # A branch with a pull request runs once, as the pull request. `push` only matters on main, where publish and scan run.
   push:
+    branches: [main]
   pull_request:
   # "Run workflow" in the Actions tab, or `fj actions dispatch ci.yml main`.
   workflow_dispatch:
