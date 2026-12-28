@@ -8,7 +8,7 @@ so that I can keep walking.
 
 ## Ruby / Sinatra
 
-Built with Ruby 4.0
+Built with Ruby 4.1
 
 As a sinatrarb app.
 
