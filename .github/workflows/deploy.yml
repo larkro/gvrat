@@ -1,14 +1,8 @@
-name: Deploy - Run after successful merge to main
+name: Deploy - by hand only
 
+# Forgejo deploys gvrat (.forgejo/workflows/ci.yml). This is the fallback, run by hand so that two pipelines
+# never deploy the app on the same change.
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    types:
-      - merged
-    branches:
-      - main
   # "Run workflow" in the Actions tab, or `gh workflow run deploy.yml --ref main`.
   workflow_dispatch:
 

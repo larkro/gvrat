@@ -5,7 +5,11 @@
 #   scan     On main only, after publish: scan it by digest with Trivy and report it to Shipshape.
 # publish and scan need the repo secrets REGISTRY_USER, REGISTRY_TOKEN and SHIPSHAPE_TOKEN (a runner token of
 # https://shipshape.mccc.se).
-# There is no deploy job: gvrat is still deployed by hand with Kamal (config/deploy.yml). The GitHub workflows in .github/ stay for the backup copy.
+#   deploy   Only from "Run workflow" on main, never on a push: Kamal deploys the image publish pushed for that
+#            commit (DEPLOY_SOURCE=forgejo, config/deploy.yml), or rolls back, and reports it to Shipshape.
+#            Needs KAMAL_REGISTRY_USERNAME, KAMAL_REGISTRY_PASSWORD (a read:package token), DEPLOY_KNOWN_HOSTS
+#            (the server's host key lines) and the deploy key the runner VM mounts into the job.
+# The GitHub workflows in .github/ stay for the backup copy; theirs deploys only when run by hand.
 # The actions are pinned by commit in the pipelines of boromore and matrix; this one uses the tag, which Renovate moves.
 on:
   # A branch with a pull request runs once, as the pull request. `push` only matters on main, where publish and scan run.
@@ -14,12 +18,19 @@ on:
   pull_request:
   # "Run workflow" in the Actions tab, or `fj actions dispatch ci.yml main`.
   workflow_dispatch:
+    inputs:
+      rollback:
+        type: string
+        description: "Commit SHA (all 40 characters) to roll back to. Empty deploys main."
+        required: false
+        default: ""
 env:
   REGISTRY: forgejo.test:3001
   SHIPSHAPE_URL: https://shipshape.mccc.se
   CURL_RETRY: --retry 5 --retry-delay 10 --retry-connrefused
 jobs:
   checks:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: docker
     steps:
       - uses: actions/checkout@v7
@@ -66,3 +77,69 @@ jobs:
           repository: team/gvrat
           commit-sha: ${{ github.sha }}
           component: gvrat
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: docker
+    # Two deploys never run at once.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      DEPLOY_SOURCE: forgejo
+      DEPLOY_SSH_KEY_FILE: /run/deploy/pizza_ed25519
+      KAMAL_REGISTRY_USERNAME: ${{ secrets.KAMAL_REGISTRY_USERNAME }}
+      KAMAL_REGISTRY_PASSWORD: ${{ secrets.KAMAL_REGISTRY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Stop if a secret or the deploy key is missing
+        env:
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=""
+          for name in DEPLOY_KNOWN_HOSTS KAMAL_REGISTRY_USERNAME KAMAL_REGISTRY_PASSWORD; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          [ -z "$missing" ] || { echo "Missing repo secrets:$missing" >&2; exit 1; }
+          [ -r "$DEPLOY_SSH_KEY_FILE" ] || { echo "No deploy key at $DEPLOY_SSH_KEY_FILE (dsl forgejo/README.md)" >&2; exit 1; }
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # `--skip-push` deploys what is in the registry, so it has to be there for this commit.
+      - name: Check that the pipeline pushed this commit
+        if: inputs.rollback == ''
+        run: |
+          crane auth login "$REGISTRY" -u "$KAMAL_REGISTRY_USERNAME" -p "$KAMAL_REGISTRY_PASSWORD"
+          crane digest --insecure "$REGISTRY/team/gvrat:$GITHUB_SHA" \
+            || { echo "No image for $GITHUB_SHA: wait for the push run of this commit to finish publish" >&2; exit 1; }
+
+      - name: Deploy
+        if: inputs.rollback == ''
+        run: kamal deploy --skip-push
+
+      # Starts an earlier version again from its container, which is still on the server (Kamal keeps the last 5).
+      # Kamal exits 0 when it has no such container, hence the check.
+      - name: Roll back
+        if: inputs.rollback != ''
+        env:
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          set -o pipefail
+          [[ $ROLLBACK =~ ^[0-9a-f]{40}$ ]] || { echo "rollback needs the full 40-character commit SHA" >&2; exit 1; }
+          kamal rollback "$ROLLBACK" | tee /tmp/rollback.log
+          ! grep -q "is not available as a container" /tmp/rollback.log
+
+      # Shipshape only knows what a pipeline tells it. A failure here means the app is running but not
+      # recorded; so does a rollback to a version this pipeline never published.
+      - name: Report the deployment to Shipshape
+        env:
+          SHIPSHAPE_TOKEN: ${{ secrets.SHIPSHAPE_TOKEN }}
+          ROLLBACK: ${{ inputs.rollback }}
+        run: |
+          crane auth login "$REGISTRY" -u "$KAMAL_REGISTRY_USERNAME" -p "$KAMAL_REGISTRY_PASSWORD"
+          digest=$(crane digest --insecure "$REGISTRY/team/gvrat:${ROLLBACK:-$GITHUB_SHA}")
+          jq -n --arg digest "$digest" '{component: "gvrat", environment: "production", image: {digest: $digest}}' > deployment.json
+          code=$(curl -sS $CURL_RETRY -o response.json -w '%{http_code}' -X POST "$SHIPSHAPE_URL/api/v1/deployments" \
+            -H "Authorization: Bearer $SHIPSHAPE_TOKEN" -H "Content-Type: application/json" --data @deployment.json)
+          cat response.json; echo
+          [ "$code" = 202 ] || { echo "Deployed, but Shipshape answered HTTP $code to the report" >&2; exit 1; }

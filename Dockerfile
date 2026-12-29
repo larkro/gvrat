@@ -24,6 +24,9 @@ COPY views ./views
 # Second stage: final production image
 FROM ruby:4.1.0-slim
 
+# Kamal refuses an image it did not build itself unless it carries the service name.
+LABEL service="gvrat"
+
 ENV APP_HOME=/app \
     BUNDLE_WITHOUT=development
 WORKDIR $APP_HOME

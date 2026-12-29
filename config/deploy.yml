@@ -1,8 +1,15 @@
+# Two ways to deploy, chosen by DEPLOY_SOURCE, not by a Kamal destination: a destination would rename the
+# service to gvrat-web-<destination>, and kamal-proxy would refuse a second service for the same host.
+#   unset    build here and push to ttl.sh (by hand, or the manual GitHub workflow), as root.
+#   forgejo  the deploy job in .forgejo/workflows/ci.yml: the image that job's pipeline published and
+#            scanned, as the deploy user.
+<% forgejo = ENV["DEPLOY_SOURCE"] == "forgejo" %>
+
 # Name of your application. Used to uniquely configure containers.
 service: gvrat
 
 # Name of the container image.
-image: gvrat
+image: <%= forgejo ? "team/gvrat" : "gvrat" %>
 
 # Deploy to these servers.
 servers:
@@ -26,10 +33,25 @@ proxy:
 # Anyone can push to any name there, so use a persistent registry (ghcr.io, or the Kamal local registry as in
 # the matrix repo) before this needs rollbacks to older releases.
 registry:
+<% if forgejo %>
+  server: forgejo.test:3001
+  username:
+    - KAMAL_REGISTRY_USERNAME
+<% else %>
   server: ttl.sh
   username: none
+<% end %>
   password:
     - KAMAL_REGISTRY_PASSWORD
+<% if forgejo %>
+
+# The key is a file the runner VM mounts into the job, never a Forgejo secret.
+ssh:
+  user: deploy
+  keys_only: true
+  keys:
+    - <%= ENV.fetch("DEPLOY_SSH_KEY_FILE", "/run/deploy/pizza_ed25519") %>
+<% end %>
 
 # Configure builder setup.
 builder:
