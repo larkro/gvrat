@@ -1,0 +1,23 @@
+# Read by Shipshape when this repo is pushed to Forgejo.
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: gvrat
+  description: Calculates when a virtual run is finished at a given daily pace
+spec:
+  owner: larkro
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: gvrat
+  description: The Sinatra app at gvrat.mccc.se
+  annotations:
+    shipshape.mccc.se/image: forgejo.test:3001/team/gvrat
+    shipshape.mccc.se/source-of-truth: github
+    github.com/project-slug: larkro/gvrat
+spec:
+  type: service
+  lifecycle: production
+  owner: larkro
+  system: gvrat
